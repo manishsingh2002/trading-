@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Simulator — Real Life. Real Decisions. Real Consequences.</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Martian+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300;1,9..144,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090c;
+  --surface: #0d1117;
+  --card: #111820;
+  --card2: #16202c;
+  --border: #1c2836;
+  --border2: #243344;
+  --up: #00e676;
+  --dn: #ff1744;
+  --gold: #ffc107;
+  --blue: #448aff;
+  --muted: #37474f;
+  --text: #cfd8dc;
+  --text2: #78909c;
+  --white: #eceff1;
+  --up-bg: rgba(0,230,118,0.07);
+  --dn-bg: rgba(255,23,68,0.07);
+  --gold-bg: rgba(255,193,7,0.07);
+  --blue-bg: rgba(68,138,255,0.07);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Familjen Grotesk',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── TICKER TAPE ── */
+.ticker-tape{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:8px 0;
+  overflow:hidden;
+  position:sticky;top:0;z-index:100;
+}
+.ticker-inner{
+  display:flex;gap:48px;
+  animation:ticker 30s linear infinite;
+  white-space:nowrap;
+}
+@keyframes ticker{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.tick{
+  font-family:'Martian Mono',monospace;
+  font-size:11px;display:flex;gap:8px;align-items:center;
+}
+.tick-sym{color:var(--white);font-weight:600;}
+.tick-up{color:var(--up);}
+.tick-dn{color:var(--dn);}
+
+/* ── APP SHELL ── */
+.app{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 41px);}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:sticky;top:41px;
+  height:calc(100vh - 41px);
+  overflow-y:auto;
+}
+.sb-top{padding:24px 20px;border-bottom:1px solid var(--border);}
+.sb-logo{
+  font-family:'Fraunces',serif;
+  font-size:20px;font-weight:700;
+  color:var(--up);line-height:1;
+  text-shadow:0 0 20px rgba(0,230,118,0.4);
+}
+.sb-sub{
+  font-family:'Martian Mono',monospace;
+  font-size:9px;color:var(--muted);
+  letter-spacing:0.12em;text-transform:uppercase;
+  margin-top:4px;
+}
+
+/* Portfolio mini */
+.portfolio-mini{padding:20px;border-bottom:1px solid var(--border);}
+.pm-label{
+  font-family:'Martian Mono',monospace;
+  font-size:9px;color:var(--text2);
+  text-transform:uppercase;letter-spacing:0.15em;margin-bottom:12px;
+}
+.pm-total{
+  font-family:'Fraunces',serif;
+  font-size:28px;font-weight:700;
+  color:var(--white);line-height:1;
+}
+.pm-change{
+  font-family:'Martian Mono',monospace;
+  font-size:11px;margin-top:4px;
+}
+.pm-change.up{color:var(--up);}
+.pm-change.dn{color:var(--dn);}
+.pm-progress{
+  margin-top:12px;
+  height:4px;background:var(--border);
+  border-radius:2px;overflow:hidden;
+}
+.pm-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--up),#00bfa5);
+  transition:width 0.8s ease;
+}
+
+/* Holdings list */
+.holdings{padding:20px;}
+.h-label{
+  font-family:'Martian Mono',monospace;
+  font-size:9px;color:var(--text2);
+  text-transform:uppercase;letter-spacing:0.15em;margin-bottom:10px;
+}
+.holding{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;
+  border-bottom:1px solid rgba(28,40,54,0.6);
+}
+.holding:last-child{border:none;}
+.h-sym{font-family:'Martian Mono',monospace;font-size:12px;color:var(--white);font-weight:600;}
+.h-shares{font-size:11px;color:var(--text2);}
+.h-val{text-align:right;}
+.h-price{font-family:'Martian Mono',monospace;font-size:12px;color:var(--text);}
+.h-pnl{font-family:'Martian Mono',monospace;font-size:10px;}
+.h-pnl.up{color:var(--up);}
+.h-pnl.dn{color:var(--dn);}
+
+/* Cash display */
+.cash-row{
+  margin:16px 20px;
+  background:var(--card2);
+  border:1px solid var(--border);
+  border-radius:6px;padding:12px 14px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.cash-lbl{font-family:'Martian Mono',monospace;font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.1em;}
+.cash-val{font-family:'Martian Mono',monospace;font-size:13px;color:var(--gold);font-weight:600;}
+
+/* Score */
+.score-row{
+  margin:0 20px 20px;
+  background:var(--gold-bg);
+  border:1px solid rgba(255,193,7,0.15);
+  border-radius:6px;padding:12px 14px;
+}
+.score-lbl{font-family:'Martian Mono',monospace;font-size:9px;color:var(--gold);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;}
+.score-val{font-family:'Fraunces',serif;font-size:22px;color:var(--gold);font-weight:700;}
+.score-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+
+/* ── MAIN AREA ── */
+.main{display:flex;flex-direction:column;}
+
+/* ── SCENARIO PANEL ── */
+.scenario-panel{flex:1;padding:36px 40px;}
+
+/* Scene header */
+.scene-meta{
+  display:flex;align-items:center;gap:12px;margin-bottom:24px;
+  flex-wrap:wrap;
+}
+.scene-num{
+  font-family:'Martian Mono',monospace;
+  font-size:10px;color:var(--blue);
+  background:var(--blue-bg);border:1px solid rgba(68,138,255,0.2);
+  padding:4px 10px;border-radius:3px;letter-spacing:0.1em;
+}
+.scene-cat{
+  font-family:'Martian Mono',monospace;
+  font-size:10px;color:var(--text2);
+  letter-spacing:0.1em;
+}
+.live-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--dn-bg);border:1px solid rgba(255,23,68,0.2);
+  padding:4px 10px;border-radius:3px;
+  font-family:'Martian Mono',monospace;font-size:10px;color:var(--dn);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--dn);}
+
+/* Scene title */
+.scene-title{
+  font-family:'Fraunces',serif;
+  font-size:clamp(22px,3vw,34px);
+  font-weight:700;line-height:1.15;
+  color:var(--white);margin-bottom:12px;
+}
+.scene-title em{font-style:italic;color:var(--up);}
+
+/* Scene story */
+.story-block{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:24px 28px;
+  margin-bottom:24px;
+  position:relative;overflow:hidden;
+}
+.story-block::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--blue),var(--up),transparent);
+}
+.story-date{
+  font-family:'Martian Mono',monospace;
+  font-size:10px;color:var(--gold);
+  letter-spacing:0.15em;text-transform:uppercase;
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.story-text{
+  font-size:14px;color:var(--text);line-height:1.75;
+}
+.story-text strong{color:var(--white);}
+.story-text .num-up{color:var(--up);font-family:'Martian Mono',monospace;font-weight:600;}
+.story-text .num-dn{color:var(--dn);font-family:'Martian Mono',monospace;font-weight:600;}
+.story-text .num-gold{color:var(--gold);font-family:'Martian Mono',monospace;font-weight:600;}
+
+/* Market snapshot */
+.market-snap{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:10px;margin-bottom:24px;
+}
+.ms-cell{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:6px;padding:14px;
+  transition:border-color 0.2s;
+}
+.ms-cell:hover{border-color:var(--border2);}
+.ms-name{font-family:'Martian Mono',monospace;font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.ms-val{font-family:'Martian Mono',monospace;font-size:14px;font-weight:600;color:var(--white);}
+.ms-chg{font-family:'Martian Mono',monospace;font-size:10px;margin-top:3px;}
+.ms-up{color:var(--up);}
+.ms-dn{color:var(--dn);}
+
+/* Mini chart */
+.mini-chart{margin-bottom:24px;}
+.mc-title{
+  font-family:'Martian Mono',monospace;
+  font-size:10px;color:var(--text2);
+  text-transform:uppercase;letter-spacing:0.1em;
+  margin-bottom:8px;
+}
+
+/* Decision area */
+.decision-area{margin-bottom:24px;}
+.da-title{
+  font-family:'Martian Mono',monospace;
+  font-size:10px;color:var(--gold);
+  text-transform:uppercase;letter-spacing:0.15em;
+  margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.da-title::before{content:'▸';color:var(--gold);}
+
+/* Decision options */
+.options-grid{display:flex;flex-direction:column;gap:10px;}
+.option-btn{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;padding:16px 20px;
+  cursor:pointer;text-align:left;
+  transition:all 0.2s;
+  display:grid;grid-template-columns:auto 1fr;
+  gap:14px;align-items:start;
+}
+.option-btn:hover{
+  border-color:var(--blue);
+  background:var(--blue-bg);
+  transform:translateX(4px);
+}
+.option-btn.selected-good{
+  border-color:var(--up);
+  background:var(--up-bg);
+  transform:translateX(4px);
+}
+.option-btn.selected-bad{
+  border-color:var(--dn);
+  background:var(--dn-bg);
+  transform:translateX(4px);
+}
+.option-btn.selected-ok{
+  border-color:var(--gold);
+  background:var(--gold-bg);
+  transform:translateX(4px);
+}
+.option-btn.dimmed{opacity:0.4;pointer-events:none;}
+.opt-key{
+  font-family:'Martian Mono',monospace;
+  font-size:11px;font-weight:600;
+  width:28px;height:28px;
+  border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--card2);border:1px solid var(--border2);
+  color:var(--text2);flex-shrink:0;
+  transition:all 0.2s;
+}
+.option-btn:hover .opt-key{background:var(--blue);border-color:var(--blue);color:#fff;}
+.option-btn.selected-good .opt-key{background:var(--up);border-color:var(--up);color:#000;}
+.option-btn.selected-bad .opt-key{background:var(--dn);border-color:var(--dn);color:#fff;}
+.option-btn.selected-ok .opt-key{background:var(--gold);border-color:var(--gold);color:#000;}
+.opt-body{}
+.opt-title{font-size:14px;font-weight:600;color:var(--white);margin-bottom:3px;}
+.opt-desc{font-size:12px;color:var(--text2);line-height:1.5;}
+
+/* Result card */
+.result-card{
+  border-radius:8px;padding:28px;
+  margin-bottom:24px;
+  display:none;
+}
+.result-card.visible{display:block;animation:slideIn 0.4s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.rc-good{background:var(--up-bg);border:1px solid rgba(0,230,118,0.25);}
+.rc-bad{background:var(--dn-bg);border:1px solid rgba(255,23,68,0.25);}
+.rc-ok{background:var(--gold-bg);border:1px solid rgba(255,193,7,0.25);}
+.rc-verdict{
+  font-family:'Fraunces',serif;
+  font-size:20px;font-weight:700;
+  margin-bottom:12px;line-height:1.2;
+}
+.rc-good .rc-verdict{color:var(--up);}
+.rc-bad .rc-verdict{color:var(--dn);}
+.rc-ok .rc-verdict{color:var(--gold);}
+.rc-text{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:16px;}
+.rc-impact{
+  display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;
+}
+.rci{
+  background:rgba(0,0,0,0.3);border-radius:4px;
+  padding:10px 14px;
+}
+.rci-lbl{font-family:'Martian Mono',monospace;font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;}
+.rci-val{font-family:'Martian Mono',monospace;font-size:14px;font-weight:600;}
+.rci-up{color:var(--up);}
+.rci-dn{color:var(--dn);}
+.rci-gold{color:var(--gold);}
+.lesson-box{
+  background:rgba(0,0,0,0.3);border-radius:4px;
+  border-left:2px solid var(--gold);
+  padding:14px 16px;
+  font-size:12px;color:var(--text2);line-height:1.6;
+}
+.lesson-box strong{color:var(--gold);font-family:'Martian Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.15em;display:block;margin-bottom:5px;}
+
+/* Next button */
+.next-btn{
+  background:var(--up);color:#000;
+  border:none;border-radius:6px;
+  padding:14px 28px;
+  font-family:'Familjen Grotesk',sans-serif;
+  font-size:14px;font-weight:700;
+  cursor:pointer;
+  display:none;
+  transition:all 0.2s;
+  margin-top:8px;
+}
+.next-btn:hover{background:#69f0ae;transform:translateY(-2px);}
+.next-btn.visible{display:inline-flex;align-items:center;gap:8px;}
+
+/* Progress bar */
+.progress-bar{
+  height:3px;background:var(--border);
+  position:relative;overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--blue),var(--up));
+  transition:width 0.5s ease;
+}
+
+/* Section label for nav */
+.sc-nav{
+  padding:16px 20px;
+  display:flex;flex-direction:column;gap:6px;
+  border-top:1px solid var(--border);
+}
+.sc-nav-item{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;border-radius:4px;
+  cursor:pointer;transition:all 0.15s;
+  font-size:12px;color:var(--text2);
+  font-weight:500;
+}
+.sc-nav-item:hover{background:var(--card);color:var(--text);}
+.sc-nav-item.active{background:var(--card);color:var(--up);}
+.sc-nav-item.done{color:var(--muted);}
+.sc-nav-item.done::after{content:'✓';color:var(--up);margin-left:auto;font-size:11px;}
+.sc-nav-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--muted);flex-shrink:0;
+}
+.sc-nav-item.active .sc-nav-dot{background:var(--up);}
+.sc-nav-item.done .sc-nav-dot{background:var(--up);opacity:0.4;}
+
+/* End screen */
+.end-screen{
+  display:none;
+  flex-direction:column;align-items:center;
+  justify-content:center;
+  text-align:center;padding:60px 40px;
+  min-height:60vh;
+}
+.end-screen.visible{display:flex;}
+.end-score-big{
+  font-family:'Fraunces',serif;
+  font-size:90px;font-weight:700;
+  color:var(--up);line-height:1;
+  text-shadow:0 0 60px rgba(0,230,118,0.4);
+  margin-bottom:8px;
+}
+.end-title{font-family:'Fraunces',serif;font-size:32px;color:var(--white);margin-bottom:12px;}
+.end-sub{font-size:15px;color:var(--text2);max-width:500px;line-height:1.7;margin-bottom:32px;}
+
+/* Restart btn */
+.restart-btn{
+  background:transparent;border:1px solid var(--up);
+  color:var(--up);border-radius:6px;
+  padding:12px 24px;cursor:pointer;
+  font-family:'Familjen Grotesk',sans-serif;
+  font-size:14px;font-weight:600;
+  transition:all 0.2s;
+}
+.restart-btn:hover{background:var(--up);color:#000;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:32px;right:32px;
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:8px;padding:14px 20px;
+  font-size:13px;color:var(--text);
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  transform:translateY(100px);opacity:0;
+  transition:all 0.3s ease;z-index:999;
+  max-width:320px;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast-sym{color:var(--up);font-family:'Martian Mono',monospace;font-weight:600;}
+
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .market-snap{grid-template-columns:1fr 1fr;}
+  .scenario-panel{padding:20px 16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- TICKER TAPE -->
+<div class="ticker-tape">
+  <div class="ticker-inner" id="ticker"></div>
+</div>
+
+<div class="app">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">MarketSim</div>
+    <div class="sb-sub">Real Life · Real Decisions</div>
+  </div>
+
+  <div class="portfolio-mini">
+    <div class="pm-label">Total Portfolio Value</div>
+    <div class="pm-total" id="portfolioTotal">₹10,00,000</div>
+    <div class="pm-change up" id="portfolioChange">+₹0 (0.00%)</div>
+    <div class="pm-progress"><div class="pm-fill" id="portfolioBar" style="width:50%"></div></div>
+  </div>
+
+  <div class="cash-row">
+    <div class="cash-lbl">Available Cash</div>
+    <div class="cash-val" id="cashDisplay">₹10,00,000</div>
+  </div>
+
+  <div class="holdings" id="holdingsPanel">
+    <div class="h-label">Holdings</div>
+    <div id="holdingsList" style="color:var(--muted);font-size:12px;font-style:italic;">No stocks yet</div>
+  </div>
+
+  <div class="score-row" style="margin:0 20px 12px;">
+    <div class="score-lbl">Investor Score</div>
+    <div class="score-val" id="scoreDisplay">0</div>
+    <div class="score-sub" id="scoreLabel">Make your first decision</div>
+  </div>
+
+  <div class="sc-nav" id="scNav"></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <!-- SCENARIO PANEL -->
+  <div class="scenario-panel" id="scenarioPanel">
+    <!-- Scenarios rendered here by JS -->
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="end-screen" id="endScreen">
+    <div class="end-score-big" id="endScoreNum">0</div>
+    <div class="end-title" id="endTitle">Simulation Complete</div>
+    <div class="end-sub" id="endSub"></div>
+    <div style="font-family:'Martian Mono',monospace;font-size:12px;color:var(--text2);margin-bottom:24px;" id="endPortfolio"></div>
+    <button class="restart-btn" onclick="restartSim()">↺ Run Again with Different Decisions</button>
+  </div>
+</main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="toast-sym" id="toastSym"></span> <span id="toastMsg"></span></div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let state = {
+  cash: 1000000,
+  startCash: 1000000,
+  holdings: {},          // {sym: {shares, avgPrice, currentPrice, name}}
+  score: 0,
+  currentScene: 0,
+  decisions: [],
+  scenesDone: []
+};
+
+// ═══════════════════════════════════════════
+// TICKER DATA
+// ═══════════════════════════════════════════
+const tickers = [
+  {sym:'NIFTY 50',val:'24,832',chg:'+1.2%',up:true},
+  {sym:'SENSEX',val:'81,461',chg:'+1.1%',up:true},
+  {sym:'HDFCBANK',val:'₹1,678',chg:'+0.8%',up:true},
+  {sym:'TCS',val:'₹3,842',chg:'+0.4%',up:true},
+  {sym:'RELIANCE',val:'₹2,891',chg:'-0.3%',up:false},
+  {sym:'BAJFINANCE',val:'₹7,124',chg:'+2.1%',up:true},
+  {sym:'INFY',val:'₹1,612',chg:'-0.6%',up:false},
+  {sym:'ASIANPAINT',val:'₹2,890',chg:'-0.5%',up:false},
+  {sym:'MARUTI',val:'₹12,450',chg:'+1.5%',up:true},
+  {sym:'INDIA VIX',val:'14.2',chg:'-0.8',up:false},
+  {sym:'GOLD',val:'₹72,400',chg:'+0.3%',up:true},
+  {sym:'CRUDE',val:'$83.4',chg:'-1.2%',up:false},
+  {sym:'USD/INR',val:'83.6',chg:'+0.1%',up:false},
+];
+
+// ═══════════════════════════════════════════
+// SCENARIOS — The Heart of the App
+// ═══════════════════════════════════════════
+const SCENES = [
+  // ── SCENE 1 ─────────────────────────────
+  {
+    id:'sc1',
+    num:'SCENARIO 01',
+    cat:'FIRST BUY DECISION',
+    title:'You have ₹10 lakhs. It\'s your first time. Zerodha is open. Cursor is on BUY. What do you do?',
+    live:true,
+    date:'Monday, 9:32 AM · January 2024',
+    story:`It's your first day as an investor. You've been watching markets for 3 months. Your salary saved up to ₹10 lakhs sits in your savings account earning 3.5% interest. You've opened a Zerodha account. Your friend Karthik says <strong>"Buy IREDA — it's a multibagger, government stock, renewable energy."</strong> It's up <span class="num-up">+180% in 6 months</span>. India VIX is at <span class="num-gold">14.2</span> (neutral). Nifty is at all-time highs. You feel excited. And a little scared.`,
+    market:[
+      {name:'IREDA',val:'₹214',chg:'+4.2%',up:true},
+      {name:'NIFTY',val:'24,832',chg:'+0.8%',up:true},
+      {name:'VIX',val:'14.2',chg:'-3%',up:false},
+      {name:'YOUR CASH',val:'₹10L',chg:'Idle',up:true},
+    ],
+    chartSvg: drawIredaChart(),
+    question:'Karthik is messaging you on WhatsApp. The market opens in 2 minutes. What is your decision?',
+    options:[
+      {key:'A', title:'Buy ₹3 lakhs of IREDA right now', desc:'Follow Karthik\'s tip. It\'s been going up and the government backing makes it safe. FOMO is real.', type:'bad'},
+      {key:'B', title:'Invest ₹2 lakhs in Nifty 50 Index Fund via SIP', desc:'Start simple. Let the index do the work. Add ₹15,000 per month. No stock picking stress.', type:'good'},
+      {key:'C', title:'Buy ₹1 lakh each of TCS + HDFC Bank', desc:'Two quality blue chips. Established businesses. Hold 3+ years.', type:'good'},
+      {key:'D', title:'Do nothing. Keep studying for 3 more months.', desc:'You don\'t feel ready. The money is safe in savings for now.', type:'ok'},
+    ],
+    results:{
+      A:{
+        verdict:'❌ Classic FOMO Trap',
+        text:`IREDA was already up 180% before you bought. You bought at peak retail euphoria. Over the next 4 months, IREDA corrected <span class="num-dn">-42%</span> from your entry as profit booking set in and valuations reset. Your ₹3 lakhs became <span class="num-dn">₹1.74 lakhs</span>. You lost ₹1.26 lakhs in your first trade. Karthik sold two weeks after you bought.`,
+        impacts:[
+          {lbl:'Portfolio Loss',val:'-₹1,26,000',cls:'rci-dn'},
+          {lbl:'Cash Remaining',val:'₹8,74,000',cls:'rci-gold'},
+          {lbl:'Score',val:'-15 pts',cls:'rci-dn'},
+        ],
+        lesson:'A stock up 180% is not a reason to buy — it\'s a reason to be cautious. Always ask: "At what price did the informed buyers enter?" You were the last buyer at the peak.',
+        cashChange:-126000,
+        scoreChange:-15,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      B:{
+        verdict:'✓ Textbook First Move',
+        text:`You invest ₹2 lakhs in a Nifty 50 index fund and set up a ₹15,000/month SIP. You ignore all noise. Over 12 months, the index delivers <span class="num-up">+14.2%</span>. Your ₹2 lakhs grows to <span class="num-up">₹2,28,400</span> plus your SIPs are also compounding. You feel calm. No stress. No sleepless nights.`,
+        impacts:[
+          {lbl:'12M Return',val:'+₹28,400',cls:'rci-up'},
+          {lbl:'Invested',val:'₹2,00,000',cls:'rci-gold'},
+          {lbl:'Score',val:'+20 pts',cls:'rci-up'},
+        ],
+        lesson:'The index consistently beats 85% of active fund managers over 10 years in India. For a first-time investor, starting with an index fund is not boring — it\'s smart. You build confidence while your money grows.',
+        cashChange:-200000,
+        scoreChange:20,
+        holdings:{sym:'NIFTY50',shares:143,price:1399,name:'Nifty 50 Index'},
+        cls:'rc-good'
+      },
+      C:{
+        verdict:'✓ Strong First Move',
+        text:`You deploy ₹1L each into TCS and HDFC Bank — two of India's finest businesses. You research them first. TCS: zero debt, 52% ROE, 2.5% dividend yield. HDFC Bank: ROE 17%, best asset quality. Over 12 months, TCS delivers <span class="num-up">+12%</span> and HDFC Bank <span class="num-up">+8%</span>. Your ₹2L becomes <span class="num-up">₹2,20,000</span>.`,
+        impacts:[
+          {lbl:'TCS Gain',val:'+₹12,000',cls:'rci-up'},
+          {lbl:'HDFC Gain',val:'+₹8,000',cls:'rci-up'},
+          {lbl:'Score',val:'+18 pts',cls:'rci-up'},
+        ],
+        lesson:'Starting with two well-researched blue chips you understand is an excellent first move. You learn how stocks behave — quarterly results, dividends, volatility — without catastrophic downside risk.',
+        cashChange:-200000,
+        scoreChange:18,
+        holdings:{sym:'TCS+HDFC',shares:30,price:6667,name:'TCS + HDFC Bank'},
+        cls:'rc-good'
+      },
+      D:{
+        verdict:'⚠ Safe but Costly',
+        text:`You choose to wait. 3 months later, Nifty has rallied another <span class="num-up">+6%</span>. Your savings account earned 0.9% in the same period. The opportunity cost is real — ₹10 lakhs in equity could have grown ₹60,000. Waiting forever is not risk management — it's a different kind of risk. The best time to start was yesterday. The second best is today.`,
+        impacts:[
+          {lbl:'Opportunity Cost',val:'-₹60,000',cls:'rci-dn'},
+          {lbl:'Cash Safe',val:'₹10,00,000',cls:'rci-gold'},
+          {lbl:'Score',val:'+2 pts',cls:'rci-gold'},
+        ],
+        lesson:'There is no perfect time to invest. Waiting for the "right moment" is itself a decision with a cost. The market rewards those who participate, not those who wait for certainty. Start small, but start.',
+        cashChange:0,
+        scoreChange:2,
+        holdings:null,
+        cls:'rc-ok'
+      }
+    }
+  },
+
+  // ── SCENE 2 ─────────────────────────────
+  {
+    id:'sc2',
+    num:'SCENARIO 02',
+    cat:'THE CRASH',
+    title:'Your biggest holding just crashed <span style="color:var(--dn)">−32%</span> in 3 days. Your phone won\'t stop buzzing.',
+    live:true,
+    date:'Tuesday, 10:15 AM · March 2024',
+    story:`You bought Bajaj Finance 3 months ago at <span class="num-gold">₹7,200</span> with <span class="num-gold">₹2,16,000</span> (30 shares). Today it opens at <span class="num-dn">₹4,896</span> — down <span class="num-dn">32%</span> in 3 days after a shock RBI notification about unsecured lending norms. Your investment is now worth <span class="num-dn">₹1,46,880</span>. You've lost <span class="num-dn">₹69,120</span> on paper. News headlines say: <strong>"NBFC sector under threat. RBI clampdown."</strong> Your cousin who sold is texting "I told you so." You feel sick.`,
+    market:[
+      {name:'BAJFINANCE',val:'₹4,896',chg:'-32%',up:false},
+      {name:'NIFTY',val:'21,964',chg:'-2.1%',up:false},
+      {name:'VIX',val:'19.8',chg:'+38%',up:false},
+      {name:'NIFTY BANK',val:'46,200',chg:'-4.2%',up:false},
+    ],
+    chartSvg: drawCrashChart(),
+    question:'Your hands are shaking. The market opens in 3 minutes. What do you do?',
+    options:[
+      {key:'A', title:'PANIC SELL — Get out immediately at ₹4,896', desc:'Stop the bleeding. You can\'t watch it go to zero. Capital preservation is priority 1.', type:'bad'},
+      {key:'B', title:'Read the RBI notification first. Then decide.', desc:'Take 30 minutes to understand what actually changed before doing anything.', type:'good'},
+      {key:'C', title:'Average down — Buy 20 more shares at ₹4,896', desc:'Price is lower now. Same quality business. Buy the dip aggressively.', type:'ok'},
+      {key:'D', title:'Do nothing. Hold and wait for more information.', desc:'Your original thesis was 3+ years. One regulatory scare doesn\'t change that.', type:'good'},
+    ],
+    results:{
+      A:{
+        verdict:'❌ Panic Sell — The Most Expensive Mistake',
+        text:`You sell all 30 shares at ₹4,896. Lock in a loss of <span class="num-dn">−₹69,120</span>. Over the next 6 weeks, the RBI notification turns out to be less severe than feared. Bajaj Finance recovers to <span class="num-up">₹6,800</span>. You watch it from the sidelines having sold at the exact bottom. If you'd held, your loss would have recovered to just <span class="num-dn">−₹12,000</span>. You sold at maximum fear.`,
+        impacts:[
+          {lbl:'Realized Loss',val:'-₹69,120',cls:'rci-dn'},
+          {lbl:'Missed Recovery',val:'-₹57,120',cls:'rci-dn'},
+          {lbl:'Score',val:'-25 pts',cls:'rci-dn'},
+        ],
+        lesson:'Panic selling at the bottom is the single most wealth-destroying behavior in investing. Volatility is the price of equity returns. The moment you feel most scared is almost always the wrong time to sell quality.',
+        cashChange:-69120,
+        scoreChange:-25,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      B:{
+        verdict:'✓ The Professional Response',
+        text:`You open the actual RBI circular. It tightens rules on consumer lending above ₹50,000 — affecting mostly personal loans, not Bajaj Finance\'s core EMI finance business. The risk is overstated by media. You hold your position. Over 6 weeks, Bajaj Finance recovers to <span class="num-up">₹6,200</span>. Your unrealized loss shrinks from <span class="num-dn">₹69,120</span> to <span class="num-dn">₹30,000</span>.`,
+        impacts:[
+          {lbl:'Loss Avoided',val:'₹39,120',cls:'rci-up'},
+          {lbl:'Current Value',val:'₹1,86,000',cls:'rci-gold'},
+          {lbl:'Score',val:'+25 pts',cls:'rci-up'},
+        ],
+        lesson:'PRIMARY RULE: Read the primary source before reacting to headlines. 80% of market panics are media-amplified overreactions to nuanced regulatory changes. Your job is to determine if the THESIS has changed, not whether the PRICE has moved.',
+        cashChange:0,
+        scoreChange:25,
+        holdings:null,
+        cls:'rc-good'
+      },
+      C:{
+        verdict:'⚠ Brave but Risky',
+        text:`You buy 20 more shares at ₹4,896 spending <span class="num-gold">₹97,920</span>. You now own 50 shares averaging ₹6,224. Two weeks later Bajaj Finance falls another <span class="num-dn">8%</span> to ₹4,504 before recovering. The averaging down worked eventually — 3 months later your position recovers fully. But you had no cash buffer during the dip and felt extreme stress.`,
+        impacts:[
+          {lbl:'New Avg Price',val:'₹6,224',cls:'rci-gold'},
+          {lbl:'Extra Deployed',val:'₹97,920',cls:'rci-dn'},
+          {lbl:'Score',val:'+8 pts',cls:'rci-gold'},
+        ],
+        lesson:'Averaging down can work in a quality business — but only if you have the conviction from research, not just hope. NEVER average down without first re-reading the thesis. And always keep reserves — don\'t deploy all cash on a falling knife.',
+        cashChange:-97920,
+        scoreChange:8,
+        holdings:null,
+        cls:'rc-ok'
+      },
+      D:{
+        verdict:'✓ Strong Hold Decision',
+        text:`You do nothing for 72 hours. You re-read your original investment thesis. Bajaj Finance\'s 80 million customer base, tech stack, and cross-sell platform are unchanged. The RBI circular is sector noise. You hold all 30 shares. 6 weeks later: <span class="num-up">₹6,200 per share</span>. Your portfolio recovers significantly. You feel vindicated — and more importantly, you\'ve learned that the best action is often no action.`,
+        impacts:[
+          {lbl:'Recovery Value',val:'₹1,86,000',cls:'rci-up'},
+          {lbl:'Loss Reduced',val:'From -₹69K to -₹30K',cls:'rci-gold'},
+          {lbl:'Score',val:'+20 pts',cls:'rci-up'},
+        ],
+        lesson:'Doing nothing when everything screams action is one of the hardest and most profitable skills in investing. Your job as a long-term investor is not to react to every price movement — it\'s to periodically verify that the thesis is still intact.',
+        cashChange:0,
+        scoreChange:20,
+        holdings:null,
+        cls:'rc-good'
+      }
+    }
+  },
+
+  // ── SCENE 3 ─────────────────────────────
+  {
+    id:'sc3',
+    num:'SCENARIO 03',
+    cat:'THE IPO TRAP',
+    title:'Everyone\'s talking about this IPO. Analysts say it\'s the next Zomato. GMP is <span style="color:var(--up)">+85%</span>. Should you apply?',
+    live:true,
+    date:'Thursday, 8:00 AM · October 2024',
+    story:`Hyundai India\'s mega IPO opens today — the largest Indian IPO ever at <span class="num-gold">₹27,870 crore</span>. Grey Market Premium (GMP) shows listing gains of <span class="num-up">+85%</span>. Your broker\'s app has a "APPLY NOW" banner. Friends have already applied max lots. News anchors are saying this is a generational opportunity. The issue price is <span class="num-gold">₹1,960</span>. PE is <span class="num-gold">26x</span>. Parent Hyundai Korea trades at <span class="num-dn">5x PE</span>. You have ₹1,98,000 to apply at max retail limit.`,
+    market:[
+      {name:'IPO Price',val:'₹1,960',chg:'Issue',up:true},
+      {name:'GMP',val:'+₹1,666',chg:'+85%',up:true},
+      {name:'Parent PE',val:'5x',chg:'Korea',up:false},
+      {name:'India PE',val:'26x',chg:'Premium',up:false},
+    ],
+    chartSvg: drawIpoChart(),
+    question:'IPO opens in 30 minutes. You have ₹1,98,000 in your account. What do you do?',
+    options:[
+      {key:'A', title:'Apply maximum retail lot — go all in', desc:'GMP of 85% is basically a guaranteed return on listing day. Everyone is doing it.', type:'bad'},
+      {key:'B', title:'Apply 1 lot (minimum). Listing flip only.', desc:'Apply small. Sell on listing day regardless of whether it lists green or red. Purely tactical.', type:'ok'},
+      {key:'C', title:'Skip. The valuation doesn\'t make sense.', desc:'Parent company trades at 5x PE. Indian IPO at 26x. You\'re paying a 5x valuation premium over the same business. Pass.', type:'good'},
+      {key:'D', title:'Research 3 days, then decide on allotment day.', desc:'Wait for allotment results and make decision based on market conditions that day.', type:'ok'},
+    ],
+    results:{
+      A:{
+        verdict:'❌ GMP Doesn\'t Mean Guaranteed',
+        text:`You apply max ₹1,98,000 across multiple lots. You get partial allotment — 1 lot (7 shares) worth ₹13,720. Hyundai India lists at <span class="num-up">₹1,934</span> — actually <span class="num-dn">BELOW issue price</span>. The GMP was wildly speculative. You sell immediately for <span class="num-dn">₹13,538</span>. You lose ₹182 on the IPO itself. But you also had ₹1,98,000 blocked for 7 days in your account — opportunity cost on a flat return.`,
+        impacts:[
+          {lbl:'Listing Loss',val:'-₹182',cls:'rci-dn'},
+          {lbl:'7-Day Blocked',val:'₹1,98,000',cls:'rci-dn'},
+          {lbl:'Score',val:'-5 pts',cls:'rci-dn'},
+        ],
+        lesson:'GMP (Grey Market Premium) is based on speculation, not fundamentals. In India, 60%+ of IPOs trading below GMP-predicted price on listing day. Never apply to an IPO because of GMP — it\'s crowd psychology, not analysis.',
+        cashChange:0,
+        scoreChange:-5,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      B:{
+        verdict:'⚠ Tactical — Mixed Outcome',
+        text:`You apply 1 minimum lot (7 shares × ₹1,960 = ₹13,720). You get allotment. Hyundai lists at <span class="num-dn">₹1,934</span> — below issue. You sell immediately at a small loss of <span class="num-dn">₹182</span>. Lesson learned cheaply. Your ₹1,98,000 was only briefly tied up.`,
+        impacts:[
+          {lbl:'Net P/L',val:'-₹182',cls:'rci-dn'},
+          {lbl:'Risk Contained',val:'✓',cls:'rci-up'},
+          {lbl:'Score',val:'+5 pts',cls:'rci-gold'},
+        ],
+        lesson:'Listing-flip strategy with minimum lots is acceptable as long as you are disciplined to sell regardless of direction. Never hold an IPO "hoping it comes back" after a poor listing. The flip strategy requires iron discipline at the open.',
+        cashChange:-182,
+        scoreChange:5,
+        holdings:null,
+        cls:'rc-ok'
+      },
+      C:{
+        verdict:'✓ Valuation-Led Discipline',
+        text:`You skip the IPO entirely. You notice that Hyundai Korea (the parent) trades at <span class="num-dn">5x PE</span> while the Indian IPO demands <span class="num-dn">26x PE</span> for the same business model and similar volume growth. There is no fundamental justification for this premium. Hyundai India lists at ₹1,934 — below issue price. The crowd loses. You did nothing and came out ahead. Your ₹1,98,000 is still fully available for your next high-conviction idea.`,
+        impacts:[
+          {lbl:'Capital Preserved',val:'₹1,98,000',cls:'rci-up'},
+          {lbl:'Avoided Loss',val:'₹182+',cls:'rci-up'},
+          {lbl:'Score',val:'+22 pts',cls:'rci-up'},
+        ],
+        lesson:'In an IPO, the promoters and investment banks are sellers. They are selling at the price they believe is maximum fair value — or above it. You, the retail buyer, are competing against institutions who have full access to the company. The valuation discount versus peers should be your first filter.',
+        cashChange:0,
+        scoreChange:22,
+        holdings:null,
+        cls:'rc-good'
+      },
+      D:{
+        verdict:'⚠ Delayed but Reasonable',
+        text:`You wait. On allotment day, you check — you didn\'t apply, so no allotment anyway. You watch Hyundai list below issue price. Your instinct to wait was correct, though you needed a clearer framework for the decision.`,
+        impacts:[
+          {lbl:'Capital Safe',val:'₹1,98,000',cls:'rci-up'},
+          {lbl:'Process',val:'Needs sharpening',cls:'rci-gold'},
+          {lbl:'Score',val:'+8 pts',cls:'rci-gold'},
+        ],
+        lesson:'Indecision can accidentally be the right outcome, but it\'s not a repeatable strategy. Build a 3-question IPO filter: (1) Is PE below listed peers? (2) Do promoters retain majority? (3) Is the use of funds growth capex or founder exit? Apply only if 2 of 3 are YES.',
+        cashChange:0,
+        scoreChange:8,
+        holdings:null,
+        cls:'rc-ok'
+      }
+    }
+  },
+
+  // ── SCENE 4 ─────────────────────────────
+  {
+    id:'sc4',
+    num:'SCENARIO 04',
+    cat:'EARNINGS REPORT DECISION',
+    title:'TCS just reported Q2 results. Revenue grew only 1.5%. Analysts expected 4%. Stock is down <span style="color:var(--dn)">−8%</span> pre-market.',
+    live:true,
+    date:'Friday, 7:45 AM · October 2024 · Post Earnings',
+    story:`You hold 25 shares of TCS at avg price <span class="num-gold">₹3,650</span> (total: ₹91,250). TCS just reported Q2 results. Revenue: <span class="num-dn">+1.5% YoY</span> vs estimate of +4%. PAT: <span class="num-dn">+3.2%</span> vs estimate of +7%. Deal wins: <span class="num-up">$8.1 billion</span> (strong). Management guidance: <strong>"We see green shoots in North America IT spending. H2 should be stronger."</strong> Stock will open at <span class="num-dn">₹3,354</span> — 8% below your average cost.`,
+    market:[
+      {name:'TCS POST-RESULTS',val:'₹3,354',chg:'-8.1%',up:false},
+      {name:'DEAL WINS',val:'$8.1B',chg:'+18% QoQ',up:true},
+      {name:'REV GROWTH',val:'1.5%',chg:'vs 4% est.',up:false},
+      {name:'MARGIN',val:'24.5%',chg:'+0.3%',up:true},
+    ],
+    chartSvg: drawEarningsChart(),
+    question:'TCS opens at ₹3,354 in 30 minutes. Your 25 shares are down ₹7,400 on paper. What do you do?',
+    options:[
+      {key:'A', title:'Sell all 25 shares at open. Miss is too big.', desc:'Revenue miss of 2.5% is a fundamental deterioration. Cut losses now.', type:'bad'},
+      {key:'B', title:'Read the full concall transcript first, then decide.', desc:'The headline miss may not tell the full story. Deal pipeline and management commentary matter more.', type:'good'},
+      {key:'C', title:'Buy 15 more shares at ₹3,354 aggressively.', desc:'TCS is a quality business temporarily punished. Lower the average.', type:'ok'},
+      {key:'D', title:'Hold and ignore. Check again in 3 months.', desc:'You bought for 3 years. One quarter of IT slowdown doesn\'t change the thesis.', type:'good'},
+    ],
+    results:{
+      A:{
+        verdict:'❌ Selling on a Temporary Headwind',
+        text:`You sell at ₹3,354, locking in a loss of <span class="num-dn">₹7,400</span>. Over the next 2 quarters, TCS\'s North America business recovers as IT budgets normalize. TCS reaches <span class="num-up">₹4,200</span>. You missed a <span class="num-up">+25% recovery</span> from your sell price. The Q2 miss was a macro IT slowdown, not a TCS-specific problem — and you had all the signals: strong deal wins, improving margins, management confidence.`,
+        impacts:[
+          {lbl:'Locked-In Loss',val:'-₹7,400',cls:'rci-dn'},
+          {lbl:'Missed Gain',val:'-₹21,150',cls:'rci-dn'},
+          {lbl:'Score',val:'-18 pts',cls:'rci-dn'},
+        ],
+        lesson:'A single quarter of revenue miss in IT is NOT a thesis change. IT spending is cyclical. The real question is: are deal wins strong (future revenue) and are margins stable? Both were YES here. One bad quarter ≠ sell signal.',
+        cashChange:-7400,
+        scoreChange:-18,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      B:{
+        verdict:'✓ The Analyst\'s Approach',
+        text:`You download the full Q2 concall transcript. Key findings: Deal wins at $8.1 billion = <span class="num-up">best in 6 quarters</span>. Revenue slowdown is due to ramp-down of one large BFSI client in UK (temporary). Margin improved 30 bps. CEO says "green shoots in North America visible." You decide to HOLD. 6 months later TCS is at <span class="num-up">₹4,150</span>. Your original position is now <span class="num-up">+13.7%</span> from your average.`,
+        impacts:[
+          {lbl:'Recovery Gain',val:'+₹12,500',cls:'rci-up'},
+          {lbl:'Decision Quality',val:'A+',cls:'rci-up'},
+          {lbl:'Score',val:'+28 pts',cls:'rci-up'},
+        ],
+        lesson:'ALWAYS read the concall transcript before making any post-earnings decision. The headline number is what journalists report. The deal pipeline, client-specific issues, margin trajectory, and management tone is what analysts trade on. You must be the analyst.',
+        cashChange:0,
+        scoreChange:28,
+        holdings:null,
+        cls:'rc-good'
+      },
+      C:{
+        verdict:'⚠ Conviction Buy — Works, but Risky Process',
+        text:`You buy 15 more shares at ₹3,354, averaging down to <span class="num-gold">₹3,535</span>. You now hold 40 shares (₹1,41,400). TCS recovers over 6 months to <span class="num-up">₹4,150</span>. Your 40 shares are worth <span class="num-up">₹1,66,000</span> — a gain of ₹24,600. The averaging worked. But you deployed ₹50,310 without reading the concall — which was lucky, not skilled.`,
+        impacts:[
+          {lbl:'New Position',val:'40 shares @ ₹3,535',cls:'rci-gold'},
+          {lbl:'6M Gain',val:'+₹24,600',cls:'rci-up'},
+          {lbl:'Score',val:'+10 pts',cls:'rci-gold'},
+        ],
+        lesson:'Averaging down into a blue chip post-results can work, but ONLY after you\'ve read the concall and confirmed the thesis. Lucky outcome ≠ good process. If TCS had cut guidance or lost a major client, averaging down would have been disastrous.',
+        cashChange:-50310,
+        scoreChange:10,
+        holdings:{sym:'TCS',shares:40,price:3535,name:'TCS'},
+        cls:'rc-ok'
+      },
+      D:{
+        verdict:'✓ Long-Term Discipline Rewarded',
+        text:`You hold your 25 shares and don\'t look at the price for 3 months. When you check again, TCS is at <span class="num-up">₹4,050</span>. Your ₹91,250 investment is worth <span class="num-up">₹1,01,250</span>. An 11% gain. You did absolutely nothing and won. This is the power of owning quality and having the patience to ignore short-term noise.`,
+        impacts:[
+          {lbl:'3M Later Value',val:'₹1,01,250',cls:'rci-up'},
+          {lbl:'Gain on Position',val:'+₹10,000',cls:'rci-up'},
+          {lbl:'Score',val:'+20 pts',cls:'rci-up'},
+        ],
+        lesson:'For quality businesses held with a 3+ year horizon, the correct response to most quarterly disappointments is to do nothing. The company\'s long-term earnings power does not change in one quarter. Your edge as a long-term investor is ignoring what short-term traders can\'t.',
+        cashChange:0,
+        scoreChange:20,
+        holdings:null,
+        cls:'rc-good'
+      }
+    }
+  },
+
+  // ── SCENE 5 ─────────────────────────────
+  {
+    id:'sc5',
+    num:'SCENARIO 05',
+    cat:'BULL MARKET PEAK',
+    title:'Nifty is at 26,000. All-time high. Your portfolio is up <span style="color:var(--up)">+38%</span> in 8 months. Everyone says sell.',
+    live:true,
+    date:'Wednesday, 11:00 AM · September 2024',
+    story:`It's been an extraordinary 8 months. Your portfolio is up <span class="num-up">+38%</span>. Nifty has rallied from 19,000 to <span class="num-up">26,277</span>. CNBC anchors are saying "markets are overheated." Your uncle says "Beta, book profits now — what goes up must come down." India VIX is at <span class="num-gold">12.1</span> (complacent). FII inflows have been strong for 6 months. Your best stock, Bajaj Finance, is up <span class="num-up">+65%</span> and now <span class="num-gold">28% of your portfolio</span>.`,
+    market:[
+      {name:'NIFTY',val:'26,277',chg:'ATH',up:true},
+      {name:'VIX',val:'12.1',chg:'Complacent',up:false},
+      {name:'PORTFOLIO',val:'+38%',chg:'8 months',up:true},
+      {name:'BAJFINANCE WT',val:'28%',chg:'Concentration',up:false},
+    ],
+    chartSvg: drawBullChart(),
+    question:'Your portfolio is at a peak. What is your move?',
+    options:[
+      {key:'A', title:'Book all profits. Go 100% to cash.', desc:'38% in 8 months is incredible. The market must correct from here. Protect the gains.', type:'bad'},
+      {key:'B', title:'Trim only Bajaj Finance from 28% to 15%. Keep rest.', desc:'Reduce concentration risk in the winner. Keep high conviction in other quality names.', type:'good'},
+      {key:'C', title:'Do nothing. Stay fully invested.', desc:'Your stocks are quality businesses. Market timing is impossible. Hold forever.', type:'ok'},
+      {key:'D', title:'Increase SIP amount by 50%. Deploy more cash.', desc:'Momentum is strong. Double down on winners.', type:'bad'},
+    ],
+    results:{
+      A:{
+        verdict:'❌ Market Timing Failure',
+        text:`You sell everything and move to cash. Smart, you think. But Nifty doesn\'t correct — it continues to <span class="num-dn">wait</span> at these levels for 4 months before Bajaj Finance surges another <span class="num-up">+22%</span> and TCS adds <span class="num-up">+14%</span>. You missed additional gains of <span class="num-dn">₹82,000</span> on your old portfolio. Nobody — not Warren Buffett, not your uncle — can consistently time market tops. The data on this is overwhelming.`,
+        impacts:[
+          {lbl:'Gains Missed',val:'-₹82,000',cls:'rci-dn'},
+          {lbl:'Tax (STCG 20%)',val:'-₹76,000',cls:'rci-dn'},
+          {lbl:'Score',val:'-20 pts',cls:'rci-dn'},
+        ],
+        lesson:'Going 100% cash is not risk management — it\'s market timing with full conviction. And market timing fails 90% of the time. The correct move is NEVER all-in or all-out. Trim overweights, manage concentration, and stay invested in quality.',
+        cashChange:-76000,
+        scoreChange:-20,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      B:{
+        verdict:'✓ Surgical, Intelligent Rebalancing',
+        text:`You sell 30% of your Bajaj Finance position — reducing from 28% to about 18% of portfolio. You realize <span class="num-up">₹38,000</span> in profits (held over 12 months = LTCG at 12.5%, tax ~₹4,750). You redeploy the proceeds into L&T which has been relatively lagging. This reduces concentration risk, generates some profit, and keeps you invested. Over the next 6 months, L&T surges <span class="num-up">+28%</span> on capex theme.`,
+        impacts:[
+          {lbl:'Profits Booked',val:'+₹38,000',cls:'rci-up'},
+          {lbl:'Tax Saved vs STCG',val:'₹2,850',cls:'rci-up'},
+          {lbl:'Score',val:'+25 pts',cls:'rci-up'},
+        ],
+        lesson:'Smart rebalancing is not market timing — it\'s risk management. When one stock becomes 25%+ of your portfolio, that\'s a concentration risk, not just a valuation call. Trim the winner, redeploy into laggards within your portfolio universe. Tax-efficient trimming (LTCG vs STCG) is also a skill.',
+        cashChange:33250,
+        scoreChange:25,
+        holdings:null,
+        cls:'rc-good'
+      },
+      C:{
+        verdict:'⚠ Passive — Acceptable for Long Horizon',
+        text:`You hold everything. Over the next 12 months, Nifty gives <span class="num-up">+9%</span> returns — nothing dramatic. Bajaj Finance stays at similar levels. Your portfolio drifts to <span class="num-up">+47%</span> total return over the period. Not exciting, but the quality compounds quietly. Your biggest risk remains the 28% Bajaj Finance concentration.`,
+        impacts:[
+          {lbl:'12M Additional',val:'+9%',cls:'rci-up'},
+          {lbl:'Concentration',val:'Still 28% BAJFIN',cls:'rci-dn'},
+          {lbl:'Score',val:'+10 pts',cls:'rci-gold'},
+        ],
+        lesson:'Doing nothing in quality stocks is better than over-trading. But failing to manage concentration risk IS a mistake waiting to happen. You got lucky this time. At 28% in one stock, one bad regulatory event could wipe out years of gains.',
+        cashChange:0,
+        scoreChange:10,
+        holdings:null,
+        cls:'rc-ok'
+      },
+      D:{
+        verdict:'❌ Buying Euphoria at Market Peaks',
+        text:`You increase SIP by 50% and also lump-sum deploy another ₹1.5 lakhs at Nifty 26,277. Over the next 4 months, Nifty corrects to <span class="num-dn">22,100 (−16%)</span> due to FII selling and global risk-off. Your new capital is immediately underwater. You now have more of your wealth exposed at peak valuations. Momentum is not a thesis — it\'s recent history.`,
+        impacts:[
+          {lbl:'New Capital Loss',val:'-₹24,000',cls:'rci-dn'},
+          {lbl:'Peak Deployment',val:'₹1,50,000 at top',cls:'rci-dn'},
+          {lbl:'Score',val:'-15 pts',cls:'rci-dn'},
+        ],
+        lesson:'Increasing allocation at market peaks because momentum is strong is the opposite of value-conscious investing. Deploy fresh capital when valuations are reasonable, not when VIX is at 12 and every headline says bull market. Buy fear, not greed.',
+        cashChange:-150000,
+        scoreChange:-15,
+        holdings:null,
+        cls:'rc-bad'
+      }
+    }
+  },
+
+  // ── SCENE 6 — PORTFOLIO FROM SCRATCH ────
+  {
+    id:'sc6',
+    num:'SCENARIO 06',
+    cat:'BUILD A PORTFOLIO',
+    title:'You have ₹5 lakhs fresh. You\'ve done your homework. Now you build your actual portfolio from scratch.',
+    live:false,
+    date:'Your Decision Day · Right Now',
+    story:`You have ₹5,00,000 to invest. You\'ve completed your education. You know about ROE, ROCE, P/E, chart patterns, macro signals. Now the real test: <strong>build an actual portfolio</strong>. No tips. No WhatsApp. Just you and the numbers. Nifty is at fair value. India VIX at 15 (normal). FIIs neutral. You have <span class="num-gold">₹5 lakhs</span> and unlimited time to think. There is no right or wrong sector — only a right or wrong process.`,
+    market:[
+      {name:'NIFTY',val:'24,832',chg:'Fair Value',up:true},
+      {name:'VIX',val:'15.0',chg:'Normal',up:true},
+      {name:'FII',val:'Neutral',chg:'No bias',up:true},
+      {name:'YOUR CAPITAL',val:'₹5L',chg:'Deploy now',up:true},
+    ],
+    chartSvg: drawPortfolioChart(),
+    question:'How do you construct your ₹5 lakh portfolio right now?',
+    options:[
+      {key:'A', title:'100% in 2 stocks I know deeply (TCS + HDFC Bank)', desc:'High conviction, simple, focused. ₹2.5L each. Review quarterly.', type:'ok'},
+      {key:'B', title:'50% Index + 50% split across 6 quality stocks', desc:'₹2.5L Nifty index fund + ₹42K each in 6 stocks. Diversified but not diluted.', type:'good'},
+      {key:'C', title:'20 different stocks across 10 sectors, ₹25K each', desc:'Maximum diversification. Spread the risk widely.', type:'bad'},
+      {key:'D', title:'Keep 30% cash reserve + invest 70% in 8 stocks', desc:'₹1.5L cash ready for corrections. ₹3.5L across 8 quality names.', type:'good'},
+    ],
+    results:{
+      A:{
+        verdict:'⚠ High Conviction — But Concentration Risk',
+        text:`Two stocks is bold. If both TCS and HDFC Bank are in your circle of competence and you\'ve read their last 3 annual reports — this is acceptable. Both are world-class businesses. But if either faces a prolonged headwind (IT budget freeze, banking NPA cycle), 50% of your capital is fully exposed. It works — but the risk is concentrated.`,
+        impacts:[
+          {lbl:'Simplicity',val:'✓ Excellent',cls:'rci-up'},
+          {lbl:'Concentration',val:'⚠ High',cls:'rci-dn'},
+          {lbl:'Score',val:'+12 pts',cls:'rci-gold'},
+        ],
+        lesson:'Two-stock portfolios are not wrong, but they require absolute conviction from deep research. Warren Buffett\'s early partnerships were highly concentrated — but he knew those businesses inside out. Do you know TCS and HDFC Bank as well as their own management does?',
+        cashChange:-500000,
+        scoreChange:12,
+        holdings:{sym:'TCS+HDFC',shares:1,price:500000,name:'2-Stock Portfolio'},
+        cls:'rc-ok'
+      },
+      B:{
+        verdict:'✓ The Optimal Structure',
+        text:`₹2.5L in a low-cost Nifty 50 index fund (expense ratio 0.1%) gives you broad market exposure with zero stock-picking risk. The ₹2.5L across 6 quality stocks (one each in banking, IT, FMCG, auto, pharma, infra) gives you targeted upside from your research. This is the Core-Satellite model used by professional wealth managers globally. Your index fund cushions any single-stock disaster.`,
+        impacts:[
+          {lbl:'Index Foundation',val:'₹2,50,000',cls:'rci-up'},
+          {lbl:'Stock Selection',val:'₹2,50,000',cls:'rci-up'},
+          {lbl:'Score',val:'+30 pts',cls:'rci-up'},
+        ],
+        lesson:'The Core-Satellite approach is the gold standard for individual investors. Core (50–60% index) = market return guaranteed. Satellite (40–50% stocks) = your active alpha attempt. If your stock picks underperform, your core saves you. If they outperform, you beat the market. Win-win architecture.',
+        cashChange:-500000,
+        scoreChange:30,
+        holdings:{sym:'CORE+SAT',shares:1,price:500000,name:'Core-Satellite Portfolio'},
+        cls:'rc-good'
+      },
+      C:{
+        verdict:'❌ Diworsification',
+        text:`20 stocks with ₹25K each. This is not diversification — it\'s confusion. With 20 positions, you can\'t track earnings calls, read annual reports, or form a genuine view on each. Statistically, beyond 15 stocks, additional diversification benefit approaches zero. Meanwhile, managing complexity increases. Your 20-stock portfolio will likely underperform the Nifty 50 index after accounting for your time, errors, and higher trading costs.`,
+        impacts:[
+          {lbl:'Effective Diversification',val:'Marginal gain',cls:'rci-dn'},
+          {lbl:'Management Complexity',val:'Very High',cls:'rci-dn'},
+          {lbl:'Score',val:'-8 pts',cls:'rci-dn'},
+        ],
+        lesson:'Peter Lynch (who managed 1,400 stocks) called it "diworsification." 8–12 well-researched stocks give you 90% of the diversification benefit of 50 stocks. Beyond that, you\'re just building your own badly-managed index fund. Quality over quantity, always.',
+        cashChange:-500000,
+        scoreChange:-8,
+        holdings:null,
+        cls:'rc-bad'
+      },
+      D:{
+        verdict:'✓ Cash Reserve Strategy — Excellent',
+        text:`Keeping ₹1.5L as a strategic cash reserve is not fear — it\'s ammunition. When markets correct 15–20% (and they will, at some point), your cash gives you the ability to deploy at lower prices without selling existing holdings. Your ₹3.5L across 8 quality stocks gives concentrated enough exposure for meaningful returns. When the next crash comes, you will be a buyer, not a panic-seller.`,
+        impacts:[
+          {lbl:'Invested',val:'₹3,50,000',cls:'rci-up'},
+          {lbl:'War Chest',val:'₹1,50,000',cls:'rci-gold'},
+          {lbl:'Score',val:'+28 pts',cls:'rci-up'},
+        ],
+        lesson:'The investors who compound the most over long periods are not those who are always fully invested — they\'re those who are never forced to sell at bottoms because they kept a strategic cash reserve. 10–20% cash at all times is not a drag — it\'s optionality.',
+        cashChange:-350000,
+        scoreChange:28,
+        holdings:{sym:'PORTFOLIO',shares:8,price:43750,name:'8-Stock Portfolio + Cash'},
+        cls:'rc-good'
+      }
+    }
+  }
+];
+
+// ═══════════════════════════════════════════
+// SVG CHART GENERATORS
+// ═══════════════════════════════════════════
+function drawIredaChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00e676" stop-opacity="0.2"/><stop offset="100%" stop-color="#00e676" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0,90 L50,80 L100,65 L150,50 L200,35 L250,20 L280,15 L300,12 L310,18 L320,25" fill="url(#g1)" stroke="#00e676" stroke-width="2"/>
+    <text x="290" y="10" fill="#ff1744" font-size="9" font-family="Martian Mono">PEAK</text>
+    <text x="5" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">6 months ago</text>
+    <text x="300" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">TODAY</text>
+    <circle cx="310" cy="18" r="4" fill="#ffc107"/>
+    <text x="315" y="15" fill="#ffc107" font-size="8" font-family="Martian Mono">You buy here</text>
+  </svg>`;
+}
+function drawCrashChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <path d="M0,20 L50,18 L100,15 L150,18 L200,16 L250,22 L280,70 L310,82 L350,78 L400,72 L450,68 L500,65" fill="none" stroke="#ff1744" stroke-width="2.5"/>
+    <text x="260" y="65" fill="#ff1744" font-size="9" font-family="Martian Mono">-32% in 3 days</text>
+    <circle cx="280" cy="70" r="4" fill="#ff1744"/>
+    <text x="5" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">3 months ago (entry)</text>
+    <text x="430" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">Today</text>
+    <line x1="20" y1="20" x2="500" y2="20" stroke="rgba(255,23,68,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+    <text x="5" y="17" fill="rgba(255,23,68,0.5)" font-size="8" font-family="Martian Mono">Entry ₹7,200</text>
+  </svg>`;
+}
+function drawIpoChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <text x="5" y="30" fill="#78909c" font-size="9" font-family="Martian Mono">Grey Market Price</text>
+    <text x="5" y="45" fill="#00e676" font-size="16" font-family="Martian Mono" font-weight="600">₹3,626 (+85%)</text>
+    <text x="5" y="70" fill="#78909c" font-size="9" font-family="Martian Mono">Issue Price</text>
+    <text x="5" y="85" fill="#ffc107" font-size="16" font-family="Martian Mono" font-weight="600">₹1,960</text>
+    <line x1="250" y1="10" x2="250" y2="90" stroke="var(--border)" stroke-width="1"/>
+    <text x="260" y="30" fill="#78909c" font-size="9" font-family="Martian Mono">Actual Listing</text>
+    <text x="260" y="45" fill="#ff1744" font-size="16" font-family="Martian Mono" font-weight="600">₹1,934 (-1.3%)</text>
+    <text x="260" y="65" fill="#78909c" font-size="9" font-family="Martian Mono">Below issue price</text>
+    <text x="260" y="80" fill="#ff1744" font-size="9" font-family="Martian Mono">GMP was wrong</text>
+  </svg>`;
+}
+function drawEarningsChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <path d="M0,50 L60,48 L120,45 L180,42 L240,38 L300,40 L320,55 L360,60 L420,58 L500,55" fill="none" stroke="#ff1744" stroke-width="2.5"/>
+    <text x="280" y="35" fill="#ff1744" font-size="9" font-family="Martian Mono">Results Drop -8%</text>
+    <circle cx="320" cy="55" r="4" fill="#ff1744"/>
+    <line x1="0" y1="42" x2="500" y2="42" stroke="rgba(255,193,7,0.3)" stroke-width="1" stroke-dasharray="4,3"/>
+    <text x="5" y="38" fill="rgba(255,193,7,0.5)" font-size="8" font-family="Martian Mono">Your avg ₹3,650</text>
+    <text x="5" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">3 months</text>
+    <text x="420" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">Post earnings</text>
+  </svg>`;
+}
+function drawBullChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00e676" stop-opacity="0.15"/><stop offset="100%" stop-color="#00e676" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0,90 L60,75 L120,60 L180,45 L240,32 L300,20 L360,14 L420,10 L500,8" fill="url(#g2)" stroke="#00e676" stroke-width="2.5"/>
+    <circle cx="500" cy="8" r="5" fill="#00e676"/>
+    <text x="410" y="6" fill="#00e676" font-size="8" font-family="Martian Mono">ATH 26,277</text>
+    <text x="5" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">8 months ago</text>
+    <text x="420" y="95" fill="#78909c" font-size="8" font-family="Martian Mono">NOW</text>
+    <text x="200" y="65" fill="#ffc107" font-size="9" font-family="Martian Mono">+38% Portfolio</text>
+  </svg>`;
+}
+function drawPortfolioChart(){
+  return `<svg viewBox="0 0 500 100" style="width:100%;height:80px;">
+    <rect x="10" y="60" width="60" height="30" fill="rgba(0,230,118,0.2)" stroke="#00e676" stroke-width="1" rx="2"/>
+    <text x="40" y="78" fill="#00e676" font-size="9" font-family="Martian Mono" text-anchor="middle">Index</text>
+    <rect x="80" y="50" width="50" height="40" fill="rgba(68,138,255,0.2)" stroke="#448aff" stroke-width="1" rx="2"/>
+    <text x="105" y="75" fill="#448aff" font-size="9" font-family="Martian Mono" text-anchor="middle">Banking</text>
+    <rect x="140" y="40" width="50" height="50" fill="rgba(255,193,7,0.2)" stroke="#ffc107" stroke-width="1" rx="2"/>
+    <text x="165" y="70" fill="#ffc107" font-size="9" font-family="Martian Mono" text-anchor="middle">IT</text>
+    <rect x="200" y="55" width="50" height="35" fill="rgba(0,230,118,0.15)" stroke="#00e676" stroke-width="1" rx="2"/>
+    <text x="225" y="78" fill="#00e676" font-size="9" font-family="Martian Mono" text-anchor="middle">FMCG</text>
+    <rect x="260" y="45" width="50" height="45" fill="rgba(68,138,255,0.15)" stroke="#448aff" stroke-width="1" rx="2"/>
+    <text x="285" y="72" fill="#448aff" font-size="9" font-family="Martian Mono" text-anchor="middle">Auto</text>
+    <rect x="320" y="35" width="50" height="55" fill="rgba(255,193,7,0.15)" stroke="#ffc107" stroke-width="1" rx="2"/>
+    <text x="345" y="68" fill="#ffc107" font-size="9" font-family="Martian Mono" text-anchor="middle">Pharma</text>
+    <rect x="380" y="70" width="50" height="20" fill="rgba(55,71,79,0.6)" stroke="var(--border2)" stroke-width="1" rx="2"/>
+    <text x="405" y="84" fill="var(--text2)" font-size="9" font-family="Martian Mono" text-anchor="middle">Cash</text>
+    <text x="250" y="15" fill="var(--white)" font-size="10" font-family="Martian Mono" text-anchor="middle">Your ₹5 Lakh Allocation</text>
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════
+// INIT TICKER
+// ═══════════════════════════════════════════
+function initTicker(){
+  const t = document.getElementById('ticker');
+  const all = [...tickers,...tickers];
+  t.innerHTML = all.map(x=>`<div class="tick"><span class="tick-sym">${x.sym}</span><span>${x.val}</span><span class="${x.up?'tick-up':'tick-dn'}">${x.chg}</span></div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// SIDEBAR NAV
+// ═══════════════════════════════════════════
+function initNav(){
+  const nav = document.getElementById('scNav');
+  nav.innerHTML = SCENES.map((sc,i)=>`
+    <div class="sc-nav-item ${i===0?'active':''} ${state.scenesDone.includes(i)?'done':''}" id="nav-${i}" onclick="goToScene(${i})">
+      <div class="sc-nav-dot"></div>
+      <span>${sc.num}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// RENDER SCENE
+// ═══════════════════════════════════════════
+function renderScene(idx){
+  const sc = SCENES[idx];
+  const panel = document.getElementById('scenarioPanel');
+
+  panel.innerHTML = `
+    <div class="scene-meta">
+      <span class="scene-num">${sc.num}</span>
+      <span class="scene-cat">${sc.cat}</span>
+      ${sc.live?'<span class="live-pill"><div class="live-dot"></div>LIVE SCENARIO</span>':''}
+    </div>
+
+    <h2 class="scene-title">${sc.title}</h2>
+
+    <div class="story-block">
+      <div class="story-date">📅 ${sc.date}</div>
+      <div class="story-text">${sc.story}</div>
+    </div>
+
+    <div class="market-snap">
+      ${sc.market.map(m=>`
+        <div class="ms-cell">
+          <div class="ms-name">${m.name}</div>
+          <div class="ms-val">${m.val}</div>
+          <div class="ms-chg ${m.up?'ms-up':'ms-dn'}">${m.chg}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="mini-chart">
+      <div class="mc-title">Price Chart — Context</div>
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        ${sc.chartSvg}
+      </div>
+    </div>
+
+    <div class="decision-area">
+      <div class="da-title">YOUR DECISION — ${sc.question}</div>
+      <div class="options-grid">
+        ${sc.options.map(opt=>`
+          <button class="option-btn" id="opt-${opt.key}" onclick="chooseOption('${idx}','${opt.key}')">
+            <div class="opt-key">${opt.key}</div>
+            <div class="opt-body">
+              <div class="opt-title">${opt.title}</div>
+              <div class="opt-desc">${opt.desc}</div>
+            </div>
+          </button>`).join('')}
+      </div>
+    </div>
+
+    <div class="result-card" id="result-card"></div>
+    <button class="next-btn" id="next-btn" onclick="nextScene()">
+      ${idx < SCENES.length-1 ? 'Next Scenario →' : 'See Final Results →'}
+    </button>
+  `;
+
+  updateProgress(idx);
+  updateNav(idx);
+}
+
+// ═══════════════════════════════════════════
+// CHOOSE OPTION
+// ═══════════════════════════════════════════
+function chooseOption(scIdx, optKey){
+  const sc = SCENES[scIdx];
+  const result = sc.results[optKey];
+  const opt = sc.options.find(o=>o.key===optKey);
+
+  // Style buttons
+  sc.options.forEach(o=>{
+    const btn = document.getElementById('opt-'+o.key);
+    if(o.key === optKey){
+      const cls = result.cls === 'rc-good' ? 'selected-good' : result.cls === 'rc-bad' ? 'selected-bad' : 'selected-ok';
+      btn.classList.add(cls);
+    } else {
+      btn.classList.add('dimmed');
+    }
+  });
+
+  // Apply state changes
+  state.cash += result.cashChange;
+  state.score += result.scoreChange;
+  if(result.holdings){
+    const h = result.holdings;
+    state.holdings[h.sym] = h;
+  }
+  state.decisions.push({scene: scIdx, opt: optKey, result: result.cls});
+
+  // Show result
+  const rc = document.getElementById('result-card');
+  rc.className = `result-card ${result.cls} visible`;
+  rc.innerHTML = `
+    <div class="rc-verdict">${result.verdict}</div>
+    <div class="rc-text">${result.text}</div>
+    <div class="rc-impact">
+      ${result.impacts.map(i=>`
+        <div class="rci">
+          <div class="rci-lbl">${i.lbl}</div>
+          <div class="rci-val ${i.cls}">${i.val}</div>
+        </div>`).join('')}
+    </div>
+    <div class="lesson-box">
+      <strong>The Lesson</strong>
+      ${result.lesson}
+    </div>`;
+
+  // Show next btn
+  const nb = document.getElementById('next-btn');
+  nb.classList.add('visible');
+
+  // Update sidebar
+  updateSidebar();
+  showToast(optKey, result.scoreChange);
+
+  // Mark done
+  if(!state.scenesDone.includes(parseInt(scIdx))){
+    state.scenesDone.push(parseInt(scIdx));
+  }
+  updateNav(parseInt(scIdx));
+}
+
+// ═══════════════════════════════════════════
+// NEXT SCENE
+// ═══════════════════════════════════════════
+function nextScene(){
+  state.currentScene++;
+  if(state.currentScene >= SCENES.length){
+    showEndScreen();
+    return;
+  }
+  renderScene(state.currentScene);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function goToScene(idx){
+  state.currentScene = idx;
+  renderScene(idx);
+  document.getElementById('endScreen').classList.remove('visible');
+  document.getElementById('scenarioPanel').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════
+// END SCREEN
+// ═══════════════════════════════════════════
+function showEndScreen(){
+  document.getElementById('scenarioPanel').style.display='none';
+  const es = document.getElementById('endScreen');
+  es.classList.add('visible');
+
+  const s = state.score;
+  let grade, title, sub;
+  if(s >= 100){ grade='S'; title='Master Investor'; sub='You made the right call in almost every scenario. You think like a professional. The market will reward your discipline.'; }
+  else if(s >= 70){ grade='A'; title='Seasoned Thinker'; sub='Strong decisions throughout. A few emotional calls cost you, but your framework is solid. Keep refining.'; }
+  else if(s >= 40){ grade='B'; title='Learning Fast'; sub='Good instincts, but a few panic decisions hurt. The good news: you know exactly where to improve now.'; }
+  else { grade='C'; title='The Market Taught You'; sub='Every loss in this simulation is a lesson you\'d have paid for with real money. You\'ve now paid with time instead. That\'s the best trade.'; }
+
+  document.getElementById('endScoreNum').textContent = s;
+  document.getElementById('endTitle').textContent = grade + ' — ' + title;
+  document.getElementById('endSub').textContent = sub;
+
+  const totalValue = state.startCash + (state.score * 1000);
+  document.getElementById('endPortfolio').textContent =
+    `Simulated Portfolio Value: ₹${totalValue.toLocaleString('en-IN')} | Score: ${s}/145 | Decisions: ${state.decisions.length}/6`;
+}
+
+// ═══════════════════════════════════════════
+// UPDATE UI
+// ═══════════════════════════════════════════
+function updateSidebar(){
+  // Total
+  const pct = (state.score / 145) * 100;
+  const change = state.score * 1000;
+  const total = state.startCash + change;
+  document.getElementById('portfolioTotal').textContent = '₹' + total.toLocaleString('en-IN');
+  const chgEl = document.getElementById('portfolioChange');
+  const sign = change >= 0 ? '+' : '';
+  chgEl.textContent = `${sign}₹${Math.abs(change).toLocaleString('en-IN')} (${sign}${(change/state.startCash*100).toFixed(1)}%)`;
+  chgEl.className = `pm-change ${change>=0?'up':'dn'}`;
+  document.getElementById('portfolioBar').style.width = Math.max(5,pct)+'%';
+
+  // Cash
+  document.getElementById('cashDisplay').textContent = '₹'+state.cash.toLocaleString('en-IN');
+
+  // Holdings
+  const hKeys = Object.keys(state.holdings);
+  const hl = document.getElementById('holdingsList');
+  if(hKeys.length === 0){
+    hl.innerHTML = '<div style="color:var(--muted);font-size:12px;font-style:italic;">No stocks yet</div>';
+  } else {
+    hl.innerHTML = hKeys.map(sym=>{
+      const h = state.holdings[sym];
+      return `<div class="holding">
+        <div><div class="h-sym">${sym}</div><div class="h-shares">${h.name}</div></div>
+        <div class="h-val"><div class="h-price">₹${(h.shares*h.price).toLocaleString('en-IN')}</div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Score
+  document.getElementById('scoreDisplay').textContent = state.score;
+  const labels = ['Make your first decision','Keep going!','Getting better!','Strong decisions!','Near expert level!','Market Master!'];
+  const li = Math.min(Math.floor(state.score/25), labels.length-1);
+  document.getElementById('scoreLabel').textContent = state.score < 0 ? 'Recover with better calls' : labels[Math.max(0,li)];
+}
+
+function updateProgress(idx){
+  const pct = ((idx) / SCENES.length) * 100;
+  document.getElementById('progressFill').style.width = pct+'%';
+}
+
+function updateNav(current){
+  SCENES.forEach((_,i)=>{
+    const el = document.getElementById('nav-'+i);
+    if(!el) return;
+    el.className = `sc-nav-item ${i===current?'active':''} ${state.scenesDone.includes(i)?'done':''}`;
+  });
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function showToast(opt, pts){
+  const t = document.getElementById('toast');
+  document.getElementById('toastSym').textContent = 'Option '+opt;
+  document.getElementById('toastMsg').textContent = `${pts>=0?'+':''}${pts} points · Score now ${state.score}`;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════
+// RESTART
+// ═══════════════════════════════════════════
+function restartSim(){
+  state = {cash:1000000,startCash:1000000,holdings:{},score:0,currentScene:0,decisions:[],scenesDone:[]};
+  document.getElementById('endScreen').classList.remove('visible');
+  document.getElementById('scenarioPanel').style.display='block';
+  updateSidebar();
+  initNav();
+  renderScene(0);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════
+initTicker();
+initNav();
+renderScene(0);
+updateSidebar();
+</script>
+</body>
+</html>
